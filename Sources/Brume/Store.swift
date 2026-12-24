@@ -23,7 +23,7 @@ final class Store: ObservableObject {
     @Published private(set) var dialNote = "recherche…"
     @Published private(set) var onAir = false
     @Published var field = false
-    @Published var shelf = 0
+    @Published var shelf = Directory.genres.firstIndex { $0.0 == "Ambient" } ?? 0
     @Published var land = 0
     @Published var theme = 0
     @Published var words = ""
@@ -44,6 +44,7 @@ final class Store: ObservableObject {
         support = demo.map { URL(fileURLWithPath: $0) } ?? fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Brume")
         music = demo.map { URL(fileURLWithPath: $0).appendingPathComponent("Musique") } ?? fm.urls(for: .musicDirectory, in: .userDomainMask)[0].appendingPathComponent("Brume")
         try? fm.createDirectory(at: support, withIntermediateDirectories: true)
+        Directory.spare = support.appendingPathComponent("somafm.json")
         scenes = Scenes(support.appendingPathComponent("scenes"))
         if let d = try? Data(contentsOf: support.appendingPathComponent("favoris.json")), let s = try? JSONDecoder().decode([Station].self, from: d) { stars = s }
         sceneNames = scenes.names()
@@ -80,20 +81,29 @@ final class Store: ObservableObject {
 
     func find() {
         search += 1; let k = search; starry = false
-        stations = []; current = nil; dialNote = field ? "les micros s'ouvrent…" : "recherche des stations…"
+        pool = []; page = 0; stations = []; current = nil; dialNote = field ? "les micros s'ouvrent…" : "recherche des stations…"
         let done: ([Station]?) -> Void = { [weak self] l in DispatchQueue.main.async {
             guard let self, k == self.search else { return }
-            self.stations = l ?? []; self.current = self.stations.firstIndex { $0.id == self.station?.id }
-            if let c = self.current { self.needleGoal = self.spot(c) }
+            self.show(l ?? [])
             self.dialNote = l == nil ? "annuaire injoignable · vérifie la connexion" : "aucune station pour ce choix"
         } }
         if field { Directory.fields(theme: Directory.places[theme].1, done: done) }
         else {
             let w = words.trimmingCharacters(in: .whitespaces)
-            Directory.radios(tag: w.isEmpty ? Directory.genres[shelf].1 : "", country: Directory.countries[land].1, text: w, done: done)
+            let genre = Directory.genres[shelf].1, country = Directory.countries[land].1
+            if w.isEmpty, !genre.isEmpty { Directory.genre(genre, country: country, done: done) } else { Directory.radios(tag: "", country: country, text: w, done: done) }
         }
     }
-    func showStars() { search += 1; starry = true; stations = Array(stars.prefix(Directory.page)); current = stations.firstIndex { $0.id == station?.id }; dialNote = "aucun favori · ★ garde la station écoutée" }
+    private var pool: [Station] = []
+    @Published private(set) var page = 0
+    var pages: Int { max(1, (pool.count + Directory.page - 1) / Directory.page) }
+    /// Une longue liste se range en pages de 24 ; on ouvre celle de la station écoutée.
+    private func show(_ l: [Station]) { pool = l; turn(to: (l.firstIndex { $0.id == station?.id } ?? 0) / Directory.page) }
+    func turn(to p: Int) {
+        page = (p + pages) % pages; stations = Array(pool.dropFirst(page * Directory.page).prefix(Directory.page))
+        current = stations.firstIndex { $0.id == station?.id }; if let c = current { needleGoal = spot(c) }
+    }
+    func showStars() { search += 1; starry = true; show(stars); dialNote = "aucun favori · ★ garde la station écoutée" }
     func star() { guard let s = station else { return }; if let i = stars.firstIndex(where: { $0.id == s.id }) { stars.remove(at: i) } else { stars.insert(s, at: 0) }; if starry { showStars() } }
     func spot(_ i: Int) -> Double { Draw.spot(i, stations.count) }
 
@@ -119,7 +129,11 @@ final class Store: ObservableObject {
     func hush() { ticket += 1; stream?.stop(); stream = nil; tape.retune(); onAir = false; air = station == nil ? "" : "coupée" }
     func toggleRadio() { if stream != nil { hush() } else if let c = current ?? stations.indices.first { tune(c) } }
     func hop() { guard !stations.isEmpty else { return }; tune(stations.count == 1 ? 0 : (0..<stations.count).filter { $0 != current }.randomElement()!) }
-    func move(_ d: Int) { guard !stations.isEmpty else { return }; tune(((current ?? (d > 0 ? -1 : 0)) + d + stations.count) % stations.count) }
+    func move(_ d: Int) {
+        guard !stations.isEmpty else { return }
+        let i = (current ?? (d > 0 ? -1 : stations.count)) + d
+        if stations.indices.contains(i) { tune(i) } else { turn(to: page + d); tune(d > 0 ? 0 : stations.count - 1) }
+    }
 
     // MARK: prises
 

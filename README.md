@@ -6,7 +6,7 @@ La radio du monde changée en nappes. Une app macOS native (Swift, macOS 12.3 et
 
 **[▶ La vidéo avec le son](https://github.com/obareau/brume/releases/download/v1.0.0/Brume-presentation.mp4)** (1 min 09, 10 Mo)
 
-1. **Choisis une station** sur le cadran : 70 000 radios, ou des sons de lieux réels (pluie, ports, cloches).
+1. **Choisis une station** sur le cadran : 70 000 radios, ou des sons de lieux réels (pluie, ports, cloches). Genres : SomaFM (toutes ses chaînes), ambient, dark ambient, drone, industrial, gothic, jazz… Les longues listes se feuillettent par pages de 24.
 2. **Prends** : la bande garde les 30 dernières secondes entendues. Touches 1, 2, 3 : le morceau part dans une nappe.
 3. **Étire** jusqu'à 1000 fois, découpe en grains ou joue en boucle, puis accorde, filtre et noie le tout.
 
@@ -31,7 +31,7 @@ Vérifications : `Brume --selftest` (le son), `--selftest-reseau` (vraies statio
 
 ## Sources et droits
 
-Annuaire : [Radio Browser](https://www.radio-browser.info). Sons de terrain : [radio aporee maps](https://aporee.org/maps/), par archive.org ; la licence de chaque son s'affiche et reste dans la scène.
+Annuaire : [Radio Browser](https://www.radio-browser.info), et la liste officielle de [SomaFM](https://somafm.com), radio sans publicité financée par ses auditeurs. Sons de terrain : [radio aporee maps](https://aporee.org/maps/), par archive.org ; la licence de chaque son s'affiche et reste dans la scène.
 Sons de la vidéo, transformés par Brume : [cloches à Essen](https://archive.org/details/aporee_22636_26273) (Frank Schulte, domaine public), [pluie à Maribor](https://archive.org/details/aporee_14326_17332) (OR poiesis, domaine public), [ferry à Breskens](https://archive.org/details/aporee_42868_48871) (Vincent Duseigne, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)).
 
 Une prise de radio reste soumise aux droits de l'œuvre diffusée : à vérifier avant de publier.

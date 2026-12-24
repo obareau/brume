@@ -114,6 +114,12 @@ enum SelfTest {
         let old = #"{"cutoff":500,"layers":[{"pitch":3},{},{}]}"#.data(using: .utf8)!, back = decodeTolerant(old, over: Params())
         check(back?.cutoff == 500 && back?.layers[0].pitch == 3 && back?.layers[1].stretch == 40, "un ancien fichier incomplet s'ouvre")
         check(Directory.licence("http://creativecommons.org/licenses/by-nc/3.0/") == "CC BY-NC", "licence lue")
+        let twins = ["Groove (128k MP3)", "Groove (256k AAC)", "FIP (Paris)", "FIP (Lyon)"].map { Station(id: $0, name: $0, url: "") }
+        check(Directory.merge(twins).map(\.name) == ["Groove (128k MP3)", "FIP (Paris)", "FIP (Lyon)"], "une radio en plusieurs qualités compte une fois")
+        let spare = FileManager.default.temporaryDirectory.appendingPathComponent("brume-\(UUID().uuidString).json"); defer { try? FileManager.default.removeItem(at: spare) }
+        let odd = Data("{\"channels\":[{\"id\":\"a\",\"title\":\"Un\",\"lastPlaying\":\"x\u{01}\ty\"}]}".utf8)
+        check(Directory.latest(odd, spare: spare)?.map(\.name) == ["SomaFM Un"], "titre SomaFM mal formé : la liste se lit quand même")
+        check([Data("{cassé".utf8), nil].allSatisfy { Directory.latest($0, spare: spare)?.count == 1 } && Directory.latest(nil, spare: nil) == nil, "liste SomaFM illisible ou absente : la dernière bonne sert")
         l.deallocate(); r.deallocate()
         print(bad == 0 ? "Tout est bon." : "\(bad) échec(s)."); return bad == 0 ? 0 : 1
     }
@@ -141,7 +147,8 @@ enum SelfTest {
             let x = tape.last(3); st.stop()
             print("  ", s.name.prefix(44), "|", s.place, s.licence, "| \(state) |", String(format: "%.1f s, niveau %.3f", tape.heard, rms(x.l)), "|", title); return rms(x.l) > 0.0005
         }
-        for (name, ask) in [("ambient", { d in Directory.radios(tag: "ambient", country: "", text: "", done: d) }), ("France", { d in Directory.radios(tag: "", country: "FR", text: "", done: d) }),
+        let new = ["SomaFM", "Dark ambient", "Industrial", "Gothic"].map { g in (g, { d in Directory.genre(Directory.genres.first { $0.0 == g }!.1, country: "", done: d) }) } as [(String, (@escaping ([Station]?) -> Void) -> Void)]
+        for (name, ask) in new + [("ambient", { d in Directory.radios(tag: "ambient", country: "", text: "", done: d) }), ("France", { d in Directory.radios(tag: "", country: "FR", text: "", done: d) }),
                             ("pluie", { d in Directory.fields(theme: "rain", done: d) })] as [(String, (@escaping ([Station]?) -> Void) -> Void)] {
             var list: [Station]?, back = false
             ask { l in DispatchQueue.main.async { list = l; back = true } }; wait(40) { back }
